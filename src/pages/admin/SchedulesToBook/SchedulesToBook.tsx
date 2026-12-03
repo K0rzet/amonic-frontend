@@ -195,8 +195,14 @@ export function SchedulesToBook() {
       return;
     }
 
+    const selectedSegments = inbound ? [outbound, inbound] : [outbound];
+    if (selectedSegments.some(schedule => schedule.flightNumber === null || schedule.flightNumber === undefined || !schedule.date)) {
+      setAvailabilityMessage("One of the selected flights is missing a flight number or date.");
+      return;
+    }
+
     // Schedules use date-only values. Preserve the calendar day without local timezone conversion.
-    const segments = (inbound ? [outbound, inbound] : [outbound]).map(schedule => ({
+    const segments = selectedSegments.map(schedule => ({
       flightNumber: String(schedule.flightNumber),
       date: schedule.date.slice(0, 10),
     }));
