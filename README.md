@@ -1,30 +1,21 @@
-# React + TypeScript + Vite
+# AMONIC Airlines · клиент
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Учебное рабочее место оператора авиакомпании на React и TypeScript. Оператор ищет доступные рейсы, выбирает класс и пассажиров и получает общий номер брони для билетов туда и обратно.
 
-Currently, two official plugins are available:
+## Разбор: туда 4 апреля, обратно 5 апреля
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Выберите два рейса на вымышленных данных: 100 на 4 апреля и 101 на 5 апреля. Добавьте двух вымышленных пассажиров и подтвердите бронь через тестовый API. Ожидается один номер брони и четыре билета: по одному на пассажира и сегмент.
 
-## Expanding the ESLint configuration
+[Экран выбора рейсов](src/pages/admin/SchedulesToBook/SchedulesToBook.tsx) отправляет список сегментов, содержащих номер рейса и дату. При новом поиске прежний выбор очищается. API проверяет каждую дату и сам находит соответствующее расписание. [Репозиторий API](https://github.com/K0rzet/amonic-backend-nest) содержит регрессионный сценарий с подменённой БД.
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+## Запуск интерфейса
 
-- Configure the top-level `parserOptions` property like this:
+Используйте Node.js 20 и Yarn Classic с существующим lockfile.
 
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
+```sh
+yarn install --frozen-lockfile
+yarn dev
+yarn build
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+Запуск интерфейса не заменяет проверку с совместимой версией API. Перед ручным сценарием направьте [настройку API](src/constants.ts) на свою тестовую среду. Требуется тестовая учётная запись; рабочие данные и платежи для этого сценария не нужны.
