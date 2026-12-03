@@ -16,9 +16,7 @@ interface Passenger {
   phone: string;
   passportnumber: string;
   passportcountry: string;
-  cabintypeid: number;
-  flightNumbers: string;
-  date: string;
+  birthdate: string;
 }
 
 interface Airport {
@@ -111,6 +109,9 @@ export function SchedulesToBook() {
   }, []);
 
   const handleApplyFilters = async (data: any) => {
+    setSelectedOutboundSchedule(null);
+    setSelectedReturnSchedule(null);
+    setAvailabilityMessage(null);
     setFilters(data);
     refetch();
   };
@@ -124,12 +125,12 @@ export function SchedulesToBook() {
   };
 
   const checkAvailability = async () => {
-    if (!selectedOutboundSchedule) {
+    if (selectedOutboundSchedule === null) {
       setAvailabilityMessage("Please select an outbound flight.");
       return;
     }
 
-    if (filters.ticketType === "two-way" && !selectedReturnSchedule) {
+    if (filters.ticketType === "two-way" && selectedReturnSchedule === null) {
       setAvailabilityMessage("Please select a return flight.");
       return;
     }
@@ -143,7 +144,7 @@ export function SchedulesToBook() {
       );
 
       let returnResponse = null;
-      if (selectedReturnSchedule) {
+      if (filters.ticketType === "two-way" && selectedReturnSchedule !== null) {
         returnResponse = await instance.get(
           `/schedules/${selectedReturnSchedule}/check-availability`,
           {
@@ -183,30 +184,36 @@ export function SchedulesToBook() {
   };
 
   const handleConfirmBooking = async (passengers: Passenger[]) => {
-    try {
-      const cabinTypeId = getCabinTypeId(filters.cabinType);
-      
-      const formattedPassengers = passengers.map(passenger => ({
-        ...passenger,
-        cabintypeid: cabinTypeId,
-        flightNumbers: selectedReturnSchedule 
-          ? `${schedules?.schedules.find(s => s.id === selectedOutboundSchedule)?.flightNumber}-${schedules?.returnSchedules.find(s => s.id === selectedReturnSchedule)?.flightNumber}`
-          : schedules?.schedules.find(s => s.id === selectedOutboundSchedule)?.flightNumber,
-        date: schedules?.schedules.find(s => s.id === selectedOutboundSchedule)?.date
-      }));
+    const outbound = schedules?.schedules.find(s => s.id === selectedOutboundSchedule);
+    const needsReturn = filters.ticketType === "two-way";
+    const inbound = needsReturn
+      ? schedules?.returnSchedules.find(s => s.id === selectedReturnSchedule)
+      : undefined;
 
+    if (!outbound || (needsReturn && !inbound)) {
+      setAvailabilityMessage("Select the flights again before confirming the booking.");
+      return;
+    }
+
+    // Schedules use date-only values. Preserve the calendar day without local timezone conversion.
+    const segments = (inbound ? [outbound, inbound] : [outbound]).map(schedule => ({
+      flightNumber: String(schedule.flightNumber),
+      date: schedule.date.slice(0, 10),
+    }));
+
+    try {
+      const cabintypeid = getCabinTypeId(filters.cabinType);
       const response = await instance.post("/bookings/confirm-payment", {
-        passengers: formattedPassengers,
-        paymentMethod: "credit_card" // You might want to add a payment method selection in your UI
+        passengers: passengers.map(passenger => ({ ...passenger, cabintypeid })),
+        segments,
+        paymentMethod: "credit_card",
       });
 
-      if (response.status === 200) {
-        setAvailabilityMessage(`Booking confirmed successfully! Reference: ${response.data.bookingReference}`);
-        setShowBookingModal(false);
-      } else {
-      }
+      setAvailabilityMessage(`Booking confirmed successfully! Reference: ${response.data.bookingReference}`);
+      setShowBookingModal(false);
     } catch (error) {
-      console.error("Error confirming booking:", error);
+      const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
+      setAvailabilityMessage(typeof message === "string" ? message : "Unable to confirm the booking. Check the selected flights.");
     }
   };
 
@@ -383,7 +390,7 @@ export function SchedulesToBook() {
             date: schedules.schedules.find(s => s.id === selectedOutboundSchedule)?.date || '',
             flightNumber: schedules.schedules.find(s => s.id === selectedOutboundSchedule)?.flightNumber || '',
           }}
-          returnFlight={selectedReturnSchedule && schedules.returnSchedules.length > 0 ? {
+          returnFlight={filters.ticketType === 'two-way' && selectedReturnSchedule !== null && schedules.returnSchedules.length > 0 ? {
             from: schedules.returnSchedules.find(s => s.id === selectedReturnSchedule)?.routes.airports_routes_departureairportidToairports.iatacode || '',
             to: schedules.returnSchedules.find(s => s.id === selectedReturnSchedule)?.routes.airports_routes_arrivalairportidToairports.iatacode || '',
             cabinType: filters.cabinType,
